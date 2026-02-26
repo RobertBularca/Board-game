@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeNet Quest – Multiplayer</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky: #29B6F6;
+  --sun: #FFD740;
+  --green: #69F0AE;
+  --red: #FF5252;
+  --purple: #E040FB;
+  --orange: #FFAB40;
+  --dark: #0D1B4E;
+  --mid: #1A2E6E;
+  --light: #E8F4FD;
+  --card: #FFFFFF;
+  --p1: #FF6B6B;
+  --p2: #4ECDC4;
+  --p3: #FFE66D;
+  --p4: #A29BFE;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--dark);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Animated starfield background */
+.stars {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse at 20% 50%, #1a2a6c22 0%, transparent 50%),
+              radial-gradient(ellipse at 80% 20%, #23074d22 0%, transparent 50%),
+              linear-gradient(135deg, #0D1B4E 0%, #1a2a6c 50%, #0D1B4E 100%);
+}
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  animation: twinkle var(--d, 3s) ease-in-out infinite var(--del, 0s);
+}
+@keyframes twinkle {
+  0%,100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.4); }
+}
+
+/* ======= SCREENS ======= */
+.screen { display: none; position: relative; z-index: 1; min-height: 100vh; padding: 20px; }
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* ======= LOBBY SCREEN ======= */
+.logo {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  color: var(--sun);
+  text-shadow: 0 0 40px #FFD74066, 4px 4px 0 #b8860b;
+  letter-spacing: 2px;
+  text-align: center;
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+@keyframes pulse-glow {
+  0%,100% { text-shadow: 0 0 40px #FFD74066, 4px 4px 0 #b8860b; }
+  50% { text-shadow: 0 0 80px #FFD740aa, 4px 4px 0 #b8860b; }
+}
+.tagline {
+  color: var(--sky);
+  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 40px;
+  letter-spacing: 1px;
+}
+
+.lobby-box {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(20px);
+  border: 2px solid rgba(255,255,255,0.15);
+  border-radius: 28px;
+  padding: clamp(24px, 4vw, 48px);
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+}
+
+.lobby-tabs {
+  display: flex;
+  background: rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 28px;
+  gap: 4px;
+}
+.lobby-tab {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  cursor: pointer;
+  color: rgba(255,255,255,0.6);
+  background: transparent;
+  transition: all 0.2s;
+}
+.lobby-tab.active {
+  background: var(--sky);
+  color: var(--dark);
+  box-shadow: 0 4px 14px rgba(41,182,246,0.4);
+}
+
+.form-group { margin-bottom: 18px; }
+.form-label {
+  display: block;
+  color: rgba(255,255,255,0.7);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.form-input {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.08);
+  color: white;
+  font-family: 'Nunito', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 4px rgba(41,182,246,0.2);
+}
+.form-input::placeholder { color: rgba(255,255,255,0.3); }
+
+.avatar-picker {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.avatar-btn {
+  width: 50px; height: 50px;
+  border-radius: 14px;
+  border: 3px solid transparent;
+  font-size: 1.6rem;
+  cursor: pointer;
+  background: rgba(255,255,255,0.08);
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.avatar-btn:hover { transform: scale(1.1); }
+.avatar-btn.selected {
+  border-color: var(--sun);
+  background: rgba(255,215,64,0.2);
+  box-shadow: 0 0 16px rgba(255,215,64,0.4);
+  transform: scale(1.1);
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  border: none;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--sky), #0078A8);
+  color: white;
+  letter-spacing: 0.5px;
+  transition: all 0.2s;
+  box-shadow: 0 6px 20px rgba(41,182,246,0.4);
+  margin-top: 8px;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(41,182,246,0.5);
+}
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary.green {
+  background: linear-gradient(135deg, var(--green), #00b36b);
+  box-shadow: 0 6px 20px rgba(105,240,174,0.4);
+  color: var(--dark);
+}
+.btn-primary.gold {
+  background: linear-gradient(135deg, var(--sun), var(--orange));
+  box-shadow: 0 6px 20px rgba(255,215,64,0.4);
+  color: var(--dark);
+}
+
+/* ======= WAITING ROOM ======= */
+.waiting-box {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(20px);
+  border: 2px solid rgba(255,255,255,0.15);
+  border-radius: 28px;
+  padding: 40px;
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+}
+.code-display {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  color: var(--sun);
+  letter-spacing: 8px;
+  background: rgba(255,215,64,0.1);
+  border: 3px dashed rgba(255,215,64,0.4);
+  border-radius: 18px;
+  padding: 16px 24px;
+  margin: 16px 0;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-shadow: 0 0 20px rgba(255,215,64,0.5);
+}
+.code-display:hover { background: rgba(255,215,64,0.15); }
+.code-hint { color: rgba(255,255,255,0.4); font-size: 0.8rem; margin-top: 4px; }
+
+.players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 24px 0;
+}
+.player-slot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 14px;
+  padding: 12px 16px;
+  border: 2px solid rgba(255,255,255,0.08);
+  transition: all 0.3s;
+}
+.player-slot.filled {
+  border-color: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.1);
+  animation: slide-in 0.3s ease;
+}
+@keyframes slide-in {
+  from { transform: translateX(-20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.player-slot .avatar { font-size: 1.8rem; }
+.player-slot .pname {
+  font-weight: 800;
+  color: white;
+  font-size: 1rem;
+}
+.player-slot .you-badge {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--sun);
+  background: rgba(255,215,64,0.15);
+  padding: 3px 10px;
+  border-radius: 50px;
+}
+.empty-slot .pname { color: rgba(255,255,255,0.25); font-style: italic; }
+
+/* ======= GAME SCREEN ======= */
+#gameScreen {
+  display: none;
+  flex-direction: column;
+  padding: 12px;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+  align-items: center;
+}
+#gameScreen.active { display: flex; }
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1100px;
+  margin-bottom: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.game-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.4rem;
+  color: var(--sun);
+}
+.turn-indicator {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  padding: 8px 18px;
+  border-radius: 50px;
+  background: rgba(255,255,255,0.1);
+  color: white;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+.turn-indicator.your-turn {
+  background: rgba(105,240,174,0.2);
+  border-color: var(--green);
+  color: var(--green);
+  animation: turn-pulse 1s ease-in-out infinite;
+}
+@keyframes turn-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(105,240,174,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(105,240,174,0); }
+}
+
+.game-layout {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  max-width: 1100px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Board */
+.board-container {
+  flex: 1;
+  min-width: 300px;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 20px;
+  padding: 12px;
+  border: 2px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.cell {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(0.42rem, 1.2vw, 0.65rem);
+  position: relative;
+  transition: transform 0.2s;
+  cursor: default;
+  overflow: visible;
+  text-align: center;
+  padding: 2px;
+  line-height: 1.1;
+}
+.cell.normal { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); }
+.cell.question { background: rgba(255,215,64,0.25); color: var(--sun); border: 1px solid rgba(255,215,64,0.4); }
+.cell.safe { background: rgba(105,240,174,0.2); color: var(--green); border: 1px solid rgba(105,240,174,0.4); }
+.cell.danger { background: rgba(255,82,82,0.2); color: var(--red); border: 1px solid rgba(255,82,82,0.4); }
+.cell.bonus { background: rgba(224,64,251,0.2); color: var(--purple); border: 1px solid rgba(224,64,251,0.4); }
+.cell.start { background: rgba(255,215,64,0.3); color: var(--sun); border: 2px solid var(--sun); }
+.cell.finish {
+  background: linear-gradient(135deg, rgba(255,215,64,0.3), rgba(255,171,64,0.3));
+  color: var(--sun);
+  border: 2px solid var(--sun);
+  animation: finish-glow 1.5s ease-in-out infinite;
+}
+@keyframes finish-glow {
+  0%,100% { box-shadow: 0 0 6px rgba(255,215,64,0.3); }
+  50% { box-shadow: 0 0 16px rgba(255,215,64,0.7); }
+}
+.cell .cell-emoji { font-size: clamp(0.75rem, 2vw, 1rem); }
+.cell .cell-num { font-size: clamp(0.35rem, 0.9vw, 0.55rem); opacity: 0.6; }
+
+/* Token dots on cells */
+.tokens-on-cell {
+  position: absolute;
+  top: 1px; right: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  width: 60%;
+  justify-content: flex-end;
+}
+.token-dot {
+  width: clamp(6px, 1.5vw, 10px);
+  height: clamp(6px, 1.5vw, 10px);
+  border-radius: 50%;
+  border: 1.5px solid rgba(0,0,0,0.3);
+  font-size: clamp(0.3rem, 0.8vw, 0.5rem);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  flex-shrink: 0;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+@media (max-width: 680px) {
+  .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; }
+}
+
+.panel {
+  background: rgba(255,255,255,0.06);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 18px;
+  padding: 16px;
+}
+.panel-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.6);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+/* Players panel */
+.player-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  border: 2px solid transparent;
+  transition: all 0.3s;
+}
+.player-card.active-player {
+  border-color: var(--sun);
+  background: rgba(255,215,64,0.1);
+  box-shadow: 0 0 16px rgba(255,215,64,0.2);
+}
+.player-card .p-avatar { font-size: 1.4rem; }
+.player-card .p-info { flex: 1; }
+.player-card .p-name { font-weight: 800; color: white; font-size: 0.85rem; }
+.player-card .p-pos { font-size: 0.75rem; color: rgba(255,255,255,0.5); }
+.player-card .p-score {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  color: var(--sun);
+}
+
+/* Dice */
+.dice-container { text-align: center; }
+.dice {
+  width: 72px; height: 72px;
+  background: white;
+  border-radius: 16px;
+  margin: 0 auto 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.4rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.8);
+  transition: transform 0.1s;
+  cursor: default;
+}
+.dice.rolling {
+  animation: dice-roll 0.6s ease-out;
+}
+@keyframes dice-roll {
+  0% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-15deg) scale(1.1); }
+  40% { transform: rotate(10deg) scale(0.95); }
+  60% { transform: rotate(-8deg) scale(1.05); }
+  80% { transform: rotate(4deg) scale(0.98); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.roll-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  border: none;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--sun), var(--orange));
+  color: var(--dark);
+  transition: all 0.2s;
+  box-shadow: 0 5px 16px rgba(255,215,64,0.35);
+}
+.roll-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,215,64,0.5); }
+.roll-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* Log */
+.log-entries {
+  max-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.log-entry {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.65);
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  animation: fadein 0.3s ease;
+}
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+.log-entry span { color: var(--sky); font-weight: 700; }
+
+/* ======= QUESTION MODAL ======= */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.overlay.active { display: flex; }
+.modal {
+  background: linear-gradient(145deg, #1a2e6e, #0d1b4e);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 28px;
+  padding: clamp(24px, 4vw, 40px);
+  max-width: 520px;
+  width: 100%;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  animation: modal-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modal-in {
+  from { transform: scale(0.8) translateY(20px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+.modal-type {
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  padding: 4px 14px;
+  border-radius: 50px;
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--dark);
+}
+.modal-type.question { background: var(--sun); }
+.modal-type.safe { background: var(--green); }
+.modal-type.danger { background: var(--red); color: white; }
+.modal-type.bonus { background: var(--purple); color: white; }
+
+.modal h2 {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  color: white;
+  margin-bottom: 16px;
+  line-height: 1.3;
+}
+.modal-body {
+  color: rgba(255,255,255,0.8);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+.option-btn {
+  padding: 13px 18px;
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.06);
+  color: white;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.option-btn:hover:not(:disabled) {
+  border-color: var(--sky);
+  background: rgba(41,182,246,0.15);
+  transform: translateX(4px);
+}
+.option-btn.correct { border-color: var(--green); background: rgba(105,240,174,0.2); color: var(--green); }
+.option-btn.wrong { border-color: var(--red); background: rgba(255,82,82,0.2); color: var(--red); }
+.option-btn:disabled { cursor: default; }
+
+.answer-reveal {
+  background: rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 12px;
+  border-left: 4px solid var(--sun);
+  color: rgba(255,255,255,0.85);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.effect-text {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  color: var(--sun);
+  margin-top: 12px;
+  text-align: center;
+}
+
+/* Waiting for others overlay */
+.waiting-msg {
+  color: rgba(255,255,255,0.5);
+  font-size: 0.9rem;
+  text-align: center;
+  font-style: italic;
+  margin-top: 8px;
+}
+
+/* ======= WIN SCREEN ======= */
+#winScreen .confetti-text {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2rem, 6vw, 4rem);
+  color: var(--sun);
+  text-align: center;
+  text-shadow: 0 0 40px rgba(255,215,64,0.6);
+  animation: pulse-glow 1s ease-in-out infinite;
+}
+.winner-avatar { font-size: 5rem; text-align: center; margin: 16px 0; animation: bounce 0.6s ease-in-out infinite alternate; }
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+/* Floating particles on win */
+.particle {
+  position: fixed;
+  font-size: 1.5rem;
+  pointer-events: none;
+  animation: float-up 2s ease-out forwards;
+  z-index: 200;
+}
+@keyframes float-up {
+  from { opacity: 1; transform: translateY(0) rotate(0deg); }
+  to { opacity: 0; transform: translateY(-200px) rotate(360deg); }
+}
+
+/* Sync status */
+.sync-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+  display: inline-block; margin-right: 6px;
+  animation: sync-pulse 1.5s ease-in-out infinite;
+}
+.sync-dot.syncing { background: var(--orange); }
+.sync-dot.error { background: var(--red); animation: none; }
+@keyframes sync-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.status-bar {
+  position: fixed;
+  top: 12px; right: 12px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 50px;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.6);
+  z-index: 50;
+  display: flex; align-items: center;
+}
+</style>
+</head>
+<body>
+
+<!-- Starfield -->
+<div class="stars" id="stars"></div>
+
+<!-- Status bar -->
+<div class="status-bar" id="statusBar">
+  <span class="sync-dot" id="syncDot"></span>
+  <span id="syncText">Connected</span>
+</div>
+
+<!-- =========== LOBBY SCREEN =========== -->
+<div id="lobbyScreen" class="screen active">
+  <div class="logo">🌐 SafeNet Quest</div>
+  <p class="tagline">🛡️ Internet Safety Day · eTwinning Edition</p>
+
+  <div class="lobby-box">
+    <div class="lobby-tabs">
+      <button class="lobby-tab active" onclick="switchLobbyTab('create')">Create Game</button>
+      <button class="lobby-tab" onclick="switchLobbyTab('join')">Join Game</button>
+    </div>
+
+    <!-- Create -->
+    <div id="createTab">
+      <div class="form-group">
+        <label class="form-label">YOUR NAME</label>
+        <input class="form-input" id="createName" placeholder="e.g. Sofia" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">PICK YOUR AVATAR</label>
+        <div class="avatar-picker" id="createAvatarPicker"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">MAX PLAYERS</label>
+        <select class="form-input" id="maxPlayers">
+          <option value="2">2 Players</option>
+          <option value="3">3 Players</option>
+          <option value="4" selected>4 Players</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="createGame()">🎮 Create Game</button>
+    </div>
+
+    <!-- Join -->
+    <div id="joinTab" style="display:none">
+      <div class="form-group">
+        <label class="form-label">YOUR NAME</label>
+        <input class="form-input" id="joinName" placeholder="e.g. Lucas" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">PICK YOUR AVATAR</label>
+        <div class="avatar-picker" id="joinAvatarPicker"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">GAME CODE</label>
+        <input class="form-input" id="joinCode" placeholder="e.g. SAFE42" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;font-size:1.4rem;">
+      </div>
+      <button class="btn-primary" onclick="joinGame()">🚀 Join Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========== WAITING ROOM =========== -->
+<div id="waitingScreen" class="screen">
+  <div class="waiting-box">
+    <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:white;margin-bottom:4px;">Waiting for players...</div>
+    <div style="color:rgba(255,255,255,0.5);font-size:0.9rem;margin-bottom:16px;">Share this code with your eTwinning partners!</div>
+    <div class="code-display" id="codeDisplay" onclick="copyCode()" title="Click to copy">----</div>
+    <div class="code-hint">📋 Click to copy code</div>
+
+    <div class="players-list" id="waitingPlayers"></div>
+
+    <button class="btn-primary green" id="startBtn" onclick="startGame()" disabled>
+      🎯 Start Game
+    </button>
+    <div id="startHint" style="color:rgba(255,255,255,0.4);font-size:0.8rem;text-align:center;margin-top:10px;">Need at least 2 players to start</div>
+  </div>
+</div>
+
+<!-- =========== GAME SCREEN =========== -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <div class="game-title">🌐 SafeNet Quest</div>
+    <div class="turn-indicator" id="turnIndicator">Loading...</div>
+    <div style="font-size:0.8rem;color:rgba(255,255,255,0.4);" id="gameCodeSmall"></div>
+  </div>
+
+  <div class="game-layout">
+    <!-- Board -->
+    <div class="board-container">
+      <div class="board" id="gameBoard"></div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Players -->
+      <div class="panel">
+        <div class="panel-title">Players</div>
+        <div id="playersPanel"></div>
+      </div>
+
+      <!-- Dice -->
+      <div class="panel">
+        <div class="panel-title">Your Turn</div>
+        <div class="dice-container">
+          <div class="dice" id="dice">🎲</div>
+          <button class="roll-btn" id="rollBtn" onclick="rollDice()" disabled>🎲 Roll Dice!</button>
+          <div class="waiting-msg" id="waitingMsg" style="display:none">Waiting for other player...</div>
+        </div>
+      </div>
+
+      <!-- Log -->
+      <div class="panel">
+        <div class="panel-title">Game Log</div>
+        <div class="log-entries" id="logEntries"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========== WIN SCREEN =========== -->
+<div id="winScreen" class="screen">
+  <div class="confetti-text" id="winTitle">🏆 Winner!</div>
+  <div class="winner-avatar" id="winAvatar">🏆</div>
+  <div style="font-family:'Fredoka One',cursive;font-size:1.6rem;color:white;text-align:center;" id="winName">Player wins!</div>
+  <div style="color:rgba(255,255,255,0.6);text-align:center;margin:12px 0 28px;font-size:0.95rem;">reached the Internet Safety Castle! 🏰</div>
+  <button class="btn-primary gold" onclick="location.reload()" style="max-width:320px;">🔄 Play Again</button>
+</div>
+
+<!-- =========== QUESTION MODAL =========== -->
+<div class="overlay" id="questionOverlay">
+  <div class="modal" id="questionModal">
+    <span class="modal-type" id="modalType">Question</span>
+    <h2 id="modalTitle">Question Title</h2>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="options-list" id="optionsList"></div>
+    <div id="answerReveal" class="answer-reveal" style="display:none"></div>
+    <div class="effect-text" id="effectText"></div>
+    <button class="btn-primary" id="modalContinueBtn" style="display:none;margin-top:16px;" onclick="closeModal()">Continue ▶</button>
+  </div>
+</div>
+
+<script>
+// ============================================
+// STORAGE-BASED MULTIPLAYER ENGINE
+// ============================================
+const POLL_INTERVAL = 1500;
+const AVATARS = ['🦊','🐼','🦁','🐸','🦄','🐧','🐝','🐙'];
+const DICE_FACES = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+const PLAYER_COLORS = ['#FF6B6B','#4ECDC4','#FFE66D','#A29BFE'];
+
+let myId = null;
+let myName = '';
+let myAvatar = AVATARS[0];
+let gameCode = '';
+let isHost = false;
+let pollTimer = null;
+let lastStateHash = '';
+let pendingModal = null;
+let modalResolved = false;
+
+// Init avatars
+function initAvatarPickers() {
+  ['createAvatarPicker','joinAvatarPicker'].forEach(id => {
+    const el = document.getElementById(id);
+    AVATARS.forEach((a,i) => {
+      const btn = document.createElement('button');
+      btn.className = 'avatar-btn' + (i===0?' selected':'');
+      btn.textContent = a;
+      btn.onclick = () => {
+        el.querySelectorAll('.avatar-btn').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+        myAvatar = a;
+      };
+      el.appendChild(btn);
+    });
+  });
+}
+
+function switchLobbyTab(tab) {
+  document.querySelectorAll('.lobby-tab').forEach((t,i)=>t.classList.toggle('active', (tab==='create'&&i===0)||(tab==='join'&&i===1)));
+  document.getElementById('createTab').style.display = tab==='create'?'block':'none';
+  document.getElementById('joinTab').style.display = tab==='join'?'block':'none';
+}
+
+// Stars
+function initStars() {
+  const s = document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const star = document.createElement('div');
+    star.className='star';
+    const size = Math.random()*3+1;
+    star.style.cssText=`width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;--del:${Math.random()*4}s;`;
+    s.appendChild(star);
+  }
+}
+
+function generateCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code='';
+  for(let i=0;i<6;i++) code+=chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+
+function myPlayerId() {
+  if(!myId) myId = 'p_'+Math.random().toString(36).substr(2,9);
+  return myId;
+}
+
+// ============= GAME STATE =============
+function defaultState(maxP) {
+  return {
+    phase: 'waiting', // waiting | playing | finished
+    maxPlayers: maxP,
+    players: [],
+    currentTurn: 0,
+    log: [],
+    pendingAction: null, // {playerId, type, data}
+    winner: null,
+    version: 0,
+  };
+}
+
+function getSpecialSquare(num) {
+  const specials = {
+    0: { type:'start' },
+    5: { type:'question', qIdx:0 },
+    8: { type:'safe', move:3, label:'+3' },
+    10: { type:'danger', move:-2, label:'-2' },
+    13: { type:'question', qIdx:1 },
+    16: { type:'bonus', bIdx:0 },
+    18: { type:'danger', move:0, label:'Miss Turn', miss:true },
+    20: { type:'question', qIdx:2 },
+    22: { type:'safe', move:2, label:'+2' },
+    25: { type:'danger', move:-3, label:'-3' },
+    27: { type:'question', qIdx:3 },
+    29: { type:'bonus', bIdx:1 },
+    31: { type:'safe', move:2, label:'+2' },
+    33: { type:'danger', move:-2, label:'-2' },
+    35: { type:'question', qIdx:4 },
+    37: { type:'bonus', bIdx:2 },
+    39: { type:'question', qIdx:5 },
+    40: { type:'finish' },
+  };
+  return specials[num] || { type:'normal' };
+}
+
+const QUESTIONS = [
+  { title:'🔑 Strong Password', q:'Which password is the STRONGEST?', options:['A) 123456','B) MyDog!2025','C) password'], correct:1, answer:'B is correct! It uses letters, numbers AND a symbol.' },
+  { title:'🤫 Private Info', q:'A new online friend asks for your home address. What do you do?', options:['A) Tell them','B) Ask a parent first','C) Ignore & block them'], correct:2, answer:'C is best! Never share your address. Block unknown people.' },
+  { title:'📧 Suspicious Email', q:'You get an email: "You won a prize! Click here!" What should you do?', options:['A) Click the link!','B) Delete it & tell an adult','C) Forward it to friends'], correct:1, answer:'B is right! It\'s likely phishing. Always tell a trusted adult.' },
+  { title:'👤 Safe Username', q:'Which username is safest to use online?', options:['A) Anna_London_2015','B) SuperStar_42','C) Anna.Smith.School'], correct:1, answer:'B is safest! It reveals nothing about your real name or location.' },
+  { title:'😠 Cyberbullying', q:'Someone sends you mean messages online. What is the BEST first step?', options:['A) Send mean messages back','B) Block & tell a trusted adult','C) Share it with everyone'], correct:1, answer:'B is correct! Block them and always tell a trusted adult.' },
+  { title:'📸 Sharing Photos', q:'A classmate shares a photo of another student. Should you forward it?', options:['A) Yes, it\'s funny','B) No, ask permission first','C) Only to close friends'], correct:1, answer:'B is right! Never share someone\'s photo without their permission.' },
+];
+
+const BONUS_CARDS = [
+  { title:'🌟 Internet Safety Star!', text:'You taught a younger student about staying safe online.', effect:'+5 spaces! You\'re a hero!', move:5 },
+  { title:'🏅 eTwinning Champion!', text:'Your partner school gave you a SafeNet badge!', effect:'Roll again for a bonus move! (+3 spaces)', move:3 },
+  { title:'🔐 Security Guru!', text:'You set strong passwords for all your accounts!', effect:'+4 spaces! Well done!', move:4 },
+];
+
+// ============= STORAGE ENGINE =============
+async function saveState(state) {
+  setSyncStatus('syncing');
+  try {
+    const result = await window.storage.set('game:'+gameCode, JSON.stringify(state), true);
+    setSyncStatus('ok');
+    return !!result;
+  } catch(e) {
+    setSyncStatus('error');
+    return false;
+  }
+}
+
+async function loadState() {
+  try {
+    const result = await window.storage.get('game:'+gameCode, true);
+    return result ? JSON.parse(result.value) : null;
+  } catch(e) { return null; }
+}
+
+function setSyncStatus(s) {
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  if(s==='ok') { dot.className='sync-dot'; txt.textContent='Connected'; }
+  else if(s==='syncing') { dot.className='sync-dot syncing'; txt.textContent='Syncing...'; }
+  else { dot.className='sync-dot error'; txt.textContent='Connection error'; }
+}
+
+// ============= CREATE GAME =============
+async function createGame() {
+  const name = document.getElementById('createName').value.trim();
+  if(!name) { alert('Please enter your name!'); return; }
+  const maxP = parseInt(document.getElementById('maxPlayers').value);
+  myName = name;
+  isHost = true;
+  gameCode = generateCode();
+  myId = myPlayerId();
+
+  const state = defaultState(maxP);
+  state.players.push({ id:myId, name:myName, avatar:myAvatar, pos:0, score:0, color:PLAYER_COLORS[0], missNextTurn:false });
+  
+  await saveState(state);
+  showWaitingRoom(state);
+}
+
+// ============= JOIN GAME =============
+async function joinGame() {
+  const name = document.getElementById('joinName').value.trim();
+  const code = document.getElementById('joinCode').value.trim().toUpperCase();
+  if(!name) { alert('Please enter your name!'); return; }
+  if(code.length < 4) { alert('Please enter a valid game code!'); return; }
+  myName = name;
+  myId = myPlayerId();
+  gameCode = code;
+
+  const state = await loadState();
+  if(!state) { alert('Game not found! Check the code and try again.'); return; }
+  if(state.phase !== 'waiting') { alert('This game has already started!'); return; }
+  if(state.players.length >= state.maxPlayers) { alert('Game is full!'); return; }
+  if(state.players.find(p=>p.id===myId)) { showWaitingRoom(state); return; }
+
+  state.players.push({ id:myId, name:myName, avatar:myAvatar, pos:0, score:0, color:PLAYER_COLORS[state.players.length], missNextTurn:false });
+  state.version++;
+  await saveState(state);
+  showWaitingRoom(state);
+}
+
+// ============= WAITING ROOM =============
+function showWaitingRoom(state) {
+  showScreen('waitingScreen');
+  document.getElementById('codeDisplay').textContent = gameCode;
+  renderWaitingPlayers(state);
+  startPolling('waiting');
+}
+
+function renderWaitingPlayers(state) {
+  const el = document.getElementById('waitingPlayers');
+  el.innerHTML = '';
+  for(let i=0;i<state.maxPlayers;i++){
+    const p = state.players[i];
+    const div = document.createElement('div');
+    div.className = 'player-slot' + (p?' filled':'');
+    if(p){
+      div.innerHTML=`<span class="avatar">${p.avatar}</span><span class="pname">${p.name}</span>${p.id===myId?'<span class="you-badge">YOU</span>':''}`;
+    } else {
+      div.innerHTML=`<span class="avatar" style="opacity:0.2">👤</span><span class="pname">Waiting for player...</span>`;
+    }
+    el.appendChild(div);
+  }
+  const canStart = state.players.length >= 2 && isHost;
+  const btn = document.getElementById('startBtn');
+  btn.disabled = !canStart;
+  document.getElementById('startHint').textContent = canStart ? 'Ready! Press Start when everyone joins.' : (isHost ? `Need at least 2 players (${state.players.length}/${state.maxPlayers} joined)` : `Waiting for host to start... (${state.players.length}/${state.maxPlayers})`);
+}
+
+function copyCode() {
+  navigator.clipboard?.writeText(gameCode);
+  const el = document.getElementById('codeDisplay');
+  el.textContent = 'Copied! ✓';
+  setTimeout(()=>el.textContent=gameCode, 1500);
+}
+
+// ============= START GAME =============
+async function startGame() {
+  const state = await loadState();
+  if(!state) return;
+  state.phase = 'playing';
+  state.currentTurn = 0;
+  state.version++;
+  await saveState(state);
+}
+
+// ============= POLLING =============
+function startPolling(phase) {
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(()=>pollState(phase), POLL_INTERVAL);
+}
+
+async function pollState(phase) {
+  const state = await loadState();
+  if(!state) return;
+  const hash = JSON.stringify(state);
+  if(hash === lastStateHash) return;
+  lastStateHash = hash;
+
+  if(phase==='waiting') {
+    renderWaitingPlayers(state);
+    if(state.phase==='playing') {
+      clearInterval(pollTimer);
+      initGame(state);
+    }
+  } else if(phase==='playing') {
+    updateGameUI(state);
+  }
+}
+
+// ============= GAME INIT =============
+function buildBoard() {
+  const board = document.getElementById('gameBoard');
+  board.innerHTML = '';
+  const cells = [];
+  for(let row=0;row<4;row++){
+    for(let col=0;col<10;col++){
+      let num;
+      if(row%2===0) num=40-row*10-col;
+      else num=40-row*10-(9-col);
+      cells.push(num);
+    }
+  }
+  cells.forEach(num=>{
+    const s = getSpecialSquare(num);
+    const cell = document.createElement('div');
+    cell.className='cell '+s.type;
+    cell.id='cell-'+num;
+    const emojis={start:'🏠',finish:'🏰',question:'❓',safe:'✅',danger:'⚠️',bonus:'⭐',normal:''};
+    const labels={start:'Start',finish:'Castle!',question:'Q',safe:s.label||'✅',danger:s.label||'⚠️',bonus:'⭐',normal:''};
+    cell.innerHTML=`${emojis[s.type]?`<span class="cell-emoji">${emojis[s.type]}</span>`:''}
+      ${labels[s.type]?`<span>${labels[s.type]}</span>`:''}
+      <span class="cell-num">${num}</span>
+      <div class="tokens-on-cell" id="tokens-${num}"></div>`;
+    board.appendChild(cell);
+  });
+}
+
+function initGame(state) {
+  buildBoard();
+  showScreen('gameScreen');
+  document.getElementById('gameCodeSmall').textContent = '# '+gameCode;
+  updateGameUI(state);
+  startPolling('playing');
+}
+
+// ============= UPDATE UI =============
+function updateGameUI(state) {
+  if(state.phase==='finished') {
+    clearInterval(pollTimer);
+    showWinScreen(state);
+    return;
+  }
+
+  // Handle pending action
+  if(state.pendingAction && state.pendingAction.playerId !== myId && !pendingModal) {
+    handleRemoteAction(state);
+  }
+
+  renderPlayers(state);
+  renderBoard(state);
+  const me = state.players.find(p=>p.id===myId);
+  const currentPlayer = state.players[state.currentTurn % state.players.length];
+  const isMyTurn = currentPlayer && currentPlayer.id === myId;
+  const alreadyRolled = state.pendingAction !== null;
+
+  const rollBtn = document.getElementById('rollBtn');
+  const waitingMsg = document.getElementById('waitingMsg');
+  const turnInd = document.getElementById('turnIndicator');
+
+  if(isMyTurn && !alreadyRolled && !me?.missNextTurn) {
+    rollBtn.disabled = false;
+    waitingMsg.style.display='none';
+    turnInd.className='turn-indicator your-turn';
+    turnInd.textContent="🎲 Your turn, "+myName+"!";
+  } else if(isMyTurn && me?.missNextTurn) {
+    rollBtn.disabled = true;
+    waitingMsg.style.display='block';
+    waitingMsg.textContent='You miss this turn! ⏭️';
+    turnInd.className='turn-indicator';
+    turnInd.textContent="Skipping your turn...";
+    // Auto-advance
+    setTimeout(()=>advanceTurn(state), 1500);
+  } else {
+    rollBtn.disabled = true;
+    waitingMsg.style.display = 'block';
+    waitingMsg.textContent = currentPlayer ? `⏳ ${currentPlayer.name}'s turn...` : '';
+    turnInd.className='turn-indicator';
+    turnInd.textContent = currentPlayer ? `${currentPlayer.avatar} ${currentPlayer.name}'s turn` : '';
+  }
+
+  // Log
+  const logEl = document.getElementById('logEntries');
+  logEl.innerHTML = '';
+  [...(state.log||[])].reverse().slice(0,8).forEach(entry=>{
+    const d = document.createElement('div');
+    d.className='log-entry';
+    d.innerHTML = entry;
+    logEl.appendChild(d);
+  });
+}
+
+function renderBoard(state) {
+  // Clear all tokens
+  document.querySelectorAll('.tokens-on-cell').forEach(el=>el.innerHTML='');
+  state.players.forEach(p=>{
+    const tokensEl = document.getElementById('tokens-'+p.pos);
+    if(tokensEl){
+      const dot = document.createElement('div');
+      dot.className='token-dot';
+      dot.style.background = p.color;
+      dot.textContent = p.avatar;
+      dot.style.fontSize='clamp(0.5rem,1.2vw,0.75rem)';
+      dot.style.width='clamp(12px,2.5vw,18px)';
+      dot.style.height='clamp(12px,2.5vw,18px)';
+      tokensEl.appendChild(dot);
+    }
+  });
+}
+
+function renderPlayers(state) {
+  const el = document.getElementById('playersPanel');
+  el.innerHTML='';
+  const currentPlayer = state.players[state.currentTurn % state.players.length];
+  state.players.forEach(p=>{
+    const div = document.createElement('div');
+    div.className='player-card'+(currentPlayer&&currentPlayer.id===p.id?' active-player':'');
+    div.innerHTML=`<span class="p-avatar">${p.avatar}</span>
+      <div class="p-info">
+        <div class="p-name">${p.name}${p.id===myId?' (you)':''}</div>
+        <div class="p-pos">Square ${p.pos}/40</div>
+      </div>
+      <div class="p-score">⭐${p.score}</div>`;
+    el.appendChild(div);
+  });
+}
+
+// ============= DICE ROLL =============
+async function rollDice() {
+  const rollBtn = document.getElementById('rollBtn');
+  rollBtn.disabled = true;
+  const roll = Math.floor(Math.random()*6)+1;
+  
+  const diceEl = document.getElementById('dice');
+  diceEl.classList.add('rolling');
+  // Flash faces
+  let flashes = 0;
+  const flashInterval = setInterval(()=>{
+    diceEl.textContent = DICE_FACES[Math.floor(Math.random()*6)];
+    if(++flashes >= 8) {
+      clearInterval(flashInterval);
+      diceEl.textContent = DICE_FACES[roll-1];
+      diceEl.classList.remove('rolling');
+    }
+  }, 80);
+
+  await new Promise(r=>setTimeout(r,700));
+  
+  const state = await loadState();
+  if(!state) return;
+  const me = state.players.find(p=>p.id===myId);
+  if(!me) return;
+
+  let newPos = Math.min(me.pos + roll, 40);
+  const sq = getSpecialSquare(newPos);
+  
+  addLog(state, `<span>${me.avatar} ${me.name}</span> rolled a ${roll} → square ${newPos}`);
+
+  // Store pending action for others to see
+  state.pendingAction = { playerId: myId, roll, newPos, squareType: sq.type, sq };
+  state.version++;
+  await saveState(state);
+
+  // Process square for myself
+  processSquare(state, me, newPos, sq, roll);
+}
+
+function processSquare(state, player, newPos, sq, roll) {
+  player.pos = newPos;
+
+  if(newPos === 40) {
+    // Win!
+    showQuestionModal({
+      type:'bonus',
+      title:'🏰 You reached the Castle!',
+      body:'You made it to the Internet Safety Castle! You are a SafeNet Champion!',
+      effect:'🎉 YOU WIN!',
+      onClose: async()=>{
+        const s = await loadState();
+        const p = s.players.find(x=>x.id===myId);
+        if(p) p.pos=40;
+        p.score += 10;
+        s.phase='finished';
+        s.winner = myId;
+        s.pendingAction=null;
+        s.version++;
+        await saveState(s);
+      }
+    });
+    return;
+  }
+
+  if(sq.type==='question') {
+    const qData = QUESTIONS[sq.qIdx % QUESTIONS.length];
+    showQuestionModal({
+      type:'question',
+      title: qData.title,
+      body: qData.q,
+      options: qData.options,
+      correct: qData.correct,
+      answer: qData.answer,
+      onAnswer: async(correct)=>{
+        const s = await loadState();
+        const p = s.players.find(x=>x.id===myId);
+        if(p) {
+          p.pos = newPos + (correct ? 0 : -2);
+          p.pos = Math.max(0, p.pos);
+          if(correct) { p.score+=2; addLog(s, `<span>${p.avatar} ${p.name}</span> answered correctly! ✅ +2 ⭐`); }
+          else { addLog(s, `<span>${p.avatar} ${p.name}</span> answered wrong. ⬅️ -2 spaces`); }
+        }
+        s.pendingAction=null;
+        s.currentTurn++;
+        s.version++;
+        await saveState(s);
+      }
+    });
+  } else if(sq.type==='safe') {
+    const finalPos = Math.min(newPos + sq.move, 40);
+    showQuestionModal({
+      type:'safe',
+      title:'✅ Safe Choice!',
+      body:'You made a great internet safety choice!',
+      effect:`🟢 Move forward ${sq.move} spaces!`,
+      onClose: async()=>{
+        const s = await loadState();
+        const p = s.players.find(x=>x.id===myId);
+        if(p) { p.pos=finalPos; p.score+=1; }
+        addLog(s, `<span>${p.avatar} ${p.name}</span> landed on a safe square! +${sq.move} spaces 🟢`);
+        s.pendingAction=null;
+        s.currentTurn++;
+        s.version++;
+        await saveState(s);
+      }
+    });
+  } else if(sq.type==='danger') {
+    showQuestionModal({
+      type:'danger',
+      title:'⚠️ Danger Zone!',
+      body:'You made an unsafe online choice!',
+      effect: sq.miss ? '❌ Miss your next turn!' : `🔴 Go back ${Math.abs(sq.move)} spaces!`,
+      onClose: async()=>{
+        const s = await loadState();
+        const p = s.players.find(x=>x.id===myId);
+        if(p) {
+          if(sq.miss) { p.missNextTurn=true; addLog(s,`<span>${p.avatar} ${p.name}</span> misses their next turn! ❌`); }
+          else { p.pos=Math.max(0,newPos+sq.move); addLog(s,`<span>${p.avatar} ${p.name}</span> hit a danger zone! ${sq.move} spaces 🔴`); }
+        }
+        s.pendingAction=null;
+        s.currentTurn++;
+        s.version++;
+        await saveState(s);
+      }
+    });
+  } else if(sq.type==='bonus') {
+    const b = BONUS_CARDS[sq.bIdx % BONUS_CARDS.length];
+    showQuestionModal({
+      type:'bonus',
+      title: b.title,
+      body: b.text,
+      effect:`⭐ ${b.effect}`,
+      onClose: async()=>{
+        const s = await loadState();
+        const p = s.players.find(x=>x.id===myId);
+        if(p) { p.pos=Math.min(newPos+b.move,40); p.score+=3; }
+        addLog(s,`<span>${p.avatar} ${p.name}</span> got a bonus! +${b.move} spaces ⭐`);
+        s.pendingAction=null;
+        s.currentTurn++;
+        s.version++;
+        await saveState(s);
+      }
+    });
+  } else {
+    // Normal
+    setTimeout(async()=>{
+      const s = await loadState();
+      const p = s.players.find(x=>x.id===myId);
+      if(p) p.pos=newPos;
+      addLog(s,`<span>${p.avatar} ${p.name}</span> moved to square ${newPos}`);
+      s.pendingAction=null;
+      s.currentTurn++;
+      s.version++;
+      await saveState(s);
+    },600);
+  }
+}
+
+async function advanceTurn(state) {
+  const me = state.players.find(p=>p.id===myId);
+  if(!me || !me.missNextTurn) return;
+  const s = await loadState();
+  const p = s.players.find(x=>x.id===myId);
+  if(p) { p.missNextTurn=false; }
+  addLog(s,`<span>${me.avatar} ${me.name}</span> skipped their turn.`);
+  s.currentTurn++;
+  s.version++;
+  await saveState(s);
+}
+
+// ============= SHOW MODAL FOR OPPONENT'S ACTION =============
+function handleRemoteAction(state) {
+  if(!state.pendingAction || pendingModal) return;
+  const action = state.pendingAction;
+  const player = state.players.find(p=>p.id===action.playerId);
+  if(!player) return;
+
+  pendingModal = true;
+  const sq = action.sq;
+  let title='', body='', effect='', type='normal';
+
+  if(sq.type==='question') { type='question'; title=`${player.avatar} ${player.name} answered a question!`; body=`They landed on a question square at position ${action.newPos}.`; }
+  else if(sq.type==='safe') { type='safe'; title=`${player.avatar} ${player.name} made a safe choice!`; body=`Moving forward ${sq.move} spaces!`; effect=`+${sq.move} spaces 🟢`; }
+  else if(sq.type==='danger') { type='danger'; title=`${player.avatar} ${player.name} hit danger!`; body=sq.miss?'Missing next turn!':'Going back!'; effect=sq.miss?'Miss turn ❌':`${sq.move} spaces 🔴`; }
+  else if(sq.type==='bonus') { const b=BONUS_CARDS[(sq.bIdx||0)%BONUS_CARDS.length]; type='bonus'; title=`${player.avatar} ${player.name} got a bonus!`; body=b.text; effect=b.effect; }
+  else { type='normal'; title=`${player.avatar} ${player.name}'s turn`; body=`Rolled ${action.roll} → moved to square ${action.newPos}`; }
+
+  showQuestionModal({ type, title, body, effect, isObserver:true, onClose: ()=>{ pendingModal=false; } });
+}
+
+// ============= MODAL =============
+function showQuestionModal({ type, title, body, options, correct, answer, effect, isObserver, onAnswer, onClose }) {
+  const overlay = document.getElementById('questionOverlay');
+  const typeEl = document.getElementById('modalType');
+  const titleEl = document.getElementById('modalTitle');
+  const bodyEl = document.getElementById('modalBody');
+  const optionsEl = document.getElementById('optionsList');
+  const answerEl = document.getElementById('answerReveal');
+  const effectEl = document.getElementById('effectText');
+  const continueBtn = document.getElementById('modalContinueBtn');
+
+  typeEl.className = 'modal-type ' + type;
+  typeEl.textContent = { question:'❓ Question', safe:'✅ Safe', danger:'⚠️ Danger', bonus:'⭐ Bonus', normal:'ℹ️ Move' }[type] || type;
+  titleEl.textContent = title;
+  bodyEl.textContent = body;
+  optionsEl.innerHTML = '';
+  answerEl.style.display='none';
+  effectEl.textContent = effect||'';
+  continueBtn.style.display='none';
+
+  overlay.classList.add('active');
+
+  if(options && !isObserver) {
+    let answered = false;
+    options.forEach((opt,i)=>{
+      const btn = document.createElement('button');
+      btn.className='option-btn';
+      btn.textContent=opt;
+      btn.onclick=()=>{
+        if(answered)return;
+        answered=true;
+        const isCorrect=i===correct;
+        btn.classList.add(isCorrect?'correct':'wrong');
+        if(!isCorrect) options.forEach((_,j)=>{ if(j===correct) optionsEl.children[j].classList.add('correct'); });
+        optionsEl.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+        answerEl.style.display='block';
+        answerEl.textContent=answer;
+        effectEl.textContent=isCorrect?'✅ Correct! +2 ⭐ – Stay put!':'❌ Wrong! Go back 2 spaces.';
+        continueBtn.style.display='block';
+        continueBtn.onclick=()=>{ overlay.classList.remove('active'); if(onAnswer)onAnswer(isCorrect); if(onClose)onClose(); };
+      };
+      optionsEl.appendChild(btn);
+    });
+  } else {
+    // No options — show continue button after short delay
+    if(isObserver) {
+      // Auto-close after 3s
+      setTimeout(()=>{ overlay.classList.remove('active'); if(onClose)onClose(); }, 3000);
+      continueBtn.style.display='block';
+      continueBtn.textContent='OK ▶';
+      continueBtn.onclick=()=>{ overlay.classList.remove('active'); if(onClose)onClose(); };
+    } else {
+      continueBtn.style.display='block';
+      continueBtn.textContent='Continue ▶';
+      continueBtn.onclick=()=>{ overlay.classList.remove('active'); if(onClose)onClose(); };
+    }
+  }
+}
+
+function closeModal() {
+  document.getElementById('questionOverlay').classList.remove('active');
+}
+
+// ============= WIN SCREEN =============
+function showWinScreen(state) {
+  const winner = state.players.find(p=>p.id===state.winner);
+  if(!winner) return;
+  document.getElementById('winTitle').textContent = winner.id===myId ? '🏆 YOU WIN!' : `🏆 ${winner.name} Wins!`;
+  document.getElementById('winAvatar').textContent = winner.avatar;
+  document.getElementById('winName').textContent = `${winner.name} is the SafeNet Champion!`;
+  showScreen('winScreen');
+  spawnParticles();
+}
+
+function spawnParticles() {
+  const emojis=['🎉','⭐','🏆','🛡️','🌟','🎊','🔒','💫'];
+  for(let i=0;i<30;i++){
+    setTimeout(()=>{
+      const p=document.createElement('div');
+      p.className='particle';
+      p.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+      p.style.left=Math.random()*100+'vw';
+      p.style.bottom='10vh';
+      p.style.animationDuration=(1.5+Math.random()*1.5)+'s';
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(),3000);
+    },i*100);
+  }
+}
+
+// ============= HELPERS =============
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function addLog(state, msg) {
+  if(!state.log) state.log=[];
+  state.log.push(msg);
+  if(state.log.length > 20) state.log.shift();
+}
+
+// ============= INIT =============
+initStars();
+initAvatarPickers();
+</script>
+</body>
+</html>
